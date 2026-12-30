@@ -11,7 +11,8 @@
     "agent:overwatch": "node run.js overwatch",
     "db:init": "node scripts/db-init.js",
     "db:migrate": "node scripts/migrate-json-to-mysql.js",
-    "steam": "node steam/index.js"
+    "steam": "node steam/index.js",
+    "oci:retry": "node scripts/oci-retry-create.js"
   },
   "license": "MIT",
   "engines": {

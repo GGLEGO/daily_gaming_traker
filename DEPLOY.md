@@ -15,8 +15,37 @@ MySQL 저장으로 상시 운영하는 과정을 적은 것입니다. 도메인�
    - **Image:** Canonical Ubuntu 22.04 (또는 24.04)
    - **Shape:** `VM.Standard.A1.Flex` (ARM, Always Free). OCPU 1~2, 메모리 6~12GB 로 잡습니다. 이 사이트에는 **OCPU 1 / 6GB 면 충분**합니다.
      - A1 이 "용량 없음(out of capacity)" 으로 안 만들어지면, 다른 가용 도메인(AD-1/2/3)으로 바꾸거나 잠시 뒤 다시 시도합니다. 정 안 되면 AMD `VM.Standard.E2.1.Micro`(1 OCPU/1GB) 도 Always Free 지만 사양이 작습니다.
+     - **서울·춘천·도쿄는 AD 가 하나뿐**이라 AD 를 바꿀 수 없고, Free Tier(미업그레이드) 계정은 용량 배정 우선순위가 낮아 며칠씩 거부되기도 합니다. 이때는 아래 "자동 재시도" 를 돌려 두거나, 카드 등록으로 Pay As You Go 업그레이드(Always Free 한도 안이면 과금 없음)를 하면 대개 바로 만들어집니다.
    - **SSH keys:** 로컬에서 만든 공개키를 올립니다. (Windows PowerShell: `ssh-keygen -t ed25519` → `~/.ssh/id_ed25519.pub` 내용을 붙여넣기)
 3. 만들어지면 **Public IP** 를 적어 둡니다. 예: `140.238.x.x`
+
+### 용량 부족이 계속될 때: 자동 재시도 (`npm run oci:retry`)
+
+콘솔에서 Create 를 눌러도 계속 "Out of capacity" 면, 로컬 PC 에서 OCI CLI 로 몇 분마다 생성을 다시 시도하는
+[scripts/oci-retry-create.js](scripts/oci-retry-create.js) 를 돌려 둡니다. 성공하면 공인 IP 를 출력하고 끝납니다.
+
+1. **OCI CLI 설치** (PowerShell, 한 번만):
+   ```powershell
+   Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
+   iex ((New-Object System.Net.WebClient).DownloadString('https://raw.githubusercontent.com/oracle/oci-cli/master/scripts/install/install.ps1'))
+   ```
+   설치가 끝나면 **새 터미널**을 열어 `oci --version` 이 나오는지 확인합니다.
+2. **API 키 설정:** `oci setup config` 를 실행해 안내대로 user OCID, tenancy OCID, 리전(`ap-tokyo-1` 처럼 홈 리전)을 넣고 키를 새로 만듭니다.
+   콘솔 우상단 프로필 → **My profile → API keys → Add API key → Paste a public key** 에 생성된 `~/.oci/oci_api_key_public.pem` 내용을 붙여 넣습니다.
+   (user/tenancy OCID 는 같은 프로필 화면과 Tenancy details 화면에서 복사)
+   `oci iam region list` 가 표를 출력하면 인증이 된 것입니다.
+3. **값 확인 후 실행:**
+   ```powershell
+   npm run oci:retry -- --dry-run
+   ```
+   컴파트먼트·가용 도메인·서브넷·이미지가 맞게 잡히는지 보고, 맞으면
+   ```powershell
+   npm run oci:retry
+   ```
+   기본값은 `VM.Standard.A1.Flex` 1 OCPU / 6GB, Ubuntu 24.04, 서브넷 `subnet-20261014-1945`, SSH 키 `~/.ssh/id_ed25519.pub`, 3분 간격입니다.
+   바꾸려면 `.env` 에 `OCI_SUBNET_NAME`, `OCI_OCPUS`, `OCI_MEMORY_GB`, `OCI_RETRY_MINUTES` 등을 넣습니다 (전체 목록은 스크립트 상단 주석).
+   창을 닫지 말고 켜 두면 됩니다. 로그는 `logs/oci-retry.log`, 성공 결과는 `logs/oci-instance.json` 에 남습니다.
+   인증 오류나 한도 초과처럼 반복해도 소용없는 오류는 바로 멈추고 원인을 출력합니다.
 
 ### 방화벽 두 군데를 열어야 합니다 (중요)
 

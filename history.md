@@ -126,6 +126,7 @@ npm start                # 로그에 "저장 방식: mysql" 확인
 - 설치 명령은 OS별로 다름: Ubuntu `apt`, Oracle Linux `dnf` + firewalld.
 - `mysql>` 프롬프트와 `$` 셸 혼동 — SQL은 `mysql>`에서, 셸 명령은 `$`에서. MySQL 작업은 `sudo mysql -e "..."` 한 줄로 하면 프롬프트 혼동이 없다.
 - private 저장소라 `git clone`이 로그인 요구 → 공개로 바꾸거나 PAT 사용.
+- 도쿄 홈 리전 + Free Tier 계정이라 `E2.1.Micro`, `A1.Flex` 모두 "Out of capacity" 로 생성 거부 (2026-12-30). 도쿄는 AD 가 하나라 AD 변경도 불가 → `npm run oci:retry` (scripts/oci-retry-create.js) 로 OCI CLI 자동 재시도, 또는 Pay As You Go 업그레이드.
 
 ---
 
